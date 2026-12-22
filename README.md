@@ -29,7 +29,7 @@ print(cfast_bin.CFAST_BUILD)  # NIST build string, e.g. 8-Beta-343-gd3b43914c
 | Platform | Requirement |
 | --- | --- |
 | Linux x86_64 | glibc ≥ 2.34 |
-| macOS arm64 | macOS ≥ 26 |
+| macOS arm64 | macOS ≥ 27 |
 | Windows x64 | — |
 
 Requirements come from the NIST binaries and may change between CFAST versions.
