@@ -8,8 +8,8 @@ dynamic = ["version"]
 description = "Unofficial repackaging of the NIST CFAST fire model binaries"
 readme = "README.md"
 requires-python = ">=3.9"
-# GPL-3.0-or-later WITH GCC-exception-3.1 covers the GCC runtime shipped in macOS wheels only
-license = "MIT AND NIST-Software AND GPL-3.0-or-later WITH GCC-exception-3.1"
+# The GPL (libgfortran, libgcc_s) and LGPL (libquadmath) terms cover the GCC runtime shipped in macOS wheels only
+license = "MIT AND NIST-Software AND GPL-3.0-or-later WITH GCC-exception-3.1 AND LGPL-2.1-or-later"
 license-files = ["LICENSE", "src/cfast_bin/LICENSES/*"]
 authors = [
     { name = "WYGAS Benoît", email = "97663334+bewygs@users.noreply.github.com" }

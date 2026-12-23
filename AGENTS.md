@@ -26,7 +26,7 @@ The wheel tag is read from the binary, never hardcoded: Linux takes the highest 
 ## Per-platform packaging
 
 - **Linux**: the Intel Fortran runtime comes from the `intel-cmplr-lib-rt` dependency, which installs into `<prefix>/lib`. `patchelf` sets the binary's RPATH to `$ORIGIN/../../../../../lib`: up to `<prefix>` from `<prefix>/{lib,lib64}/pythonX.Y/site-packages/cfast_bin/bin/`, then `lib` (Fedora and RHEL install platform wheels under `lib64` outside venvs). Changing the package depth breaks it. `LICENSES/NOTICE` records this modification of the NIST binary. `test_intel_runtime_from_venv` checks the resolution with `ldd`.
-- **macOS**: the GCC runtime dylibs ship in `lib/`, with the GPL-3.0 and GCC exception texts copied from `licenses/`. The `license` expression in `pyproject.toml` must stay in step with what the wheels ship.
+- **macOS**: the GCC runtime dylibs ship in `lib/`, with the GPL-3.0 and GCC exception texts (`libgfortran`, `libgcc_s`) and the LGPL-2.1 text (`libquadmath`) copied from `licenses/`, and a `NOTICE` written by `prepare.py`. The `license` expression in `pyproject.toml` must stay in step with what the wheels ship.
 - **Windows**: the executable only.
 
 ## Versions and releases
