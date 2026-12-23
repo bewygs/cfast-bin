@@ -47,7 +47,7 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-latest, platform: linux }
-          - { os: macos-latest, platform: macos }
+          - { os: xcode-27, platform: macos }
           - { os: windows-latest, platform: windows }
     runs-on: ${{ matrix.os }}
     steps:
@@ -82,7 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, xcode-27, windows-latest]
         installer: [pip, uv]
     runs-on: ${{ matrix.os }}
     env:
