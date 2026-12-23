@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to AI coding agents working with code in this repository.
 
 Repackages NIST's prebuilt CFAST binaries as platform wheels; nothing is compiled. The repo holds only staging and packaging logic, and most of it lives in `scripts/prepare.py`.
 
