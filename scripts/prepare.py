@@ -131,8 +131,17 @@ def stage(platform, bundle, asset_name):
         (PKG / "lib").mkdir()
         for dylib in (bundle / "lib").glob("*.dylib"):
             shutil.copy2(dylib, PKG / "lib")
-        for name in ("GPL-3.0.txt", "GCC-exception-3.1.txt"):
+        for name in ("GPL-3.0.txt", "GCC-exception-3.1.txt", "LGPL-2.1.txt"):
             shutil.copy2(ROOT / "licenses" / name, licenses)
+        (licenses / "NOTICE").write_text(
+            "cfast_bin/bin/cfast uses the GCC runtime libraries in cfast_bin/lib/, copied\n"
+            f"unchanged from the NIST CFAST bundle {asset_name}:\n"
+            "- libgfortran and libgcc_s: GPL-3.0-or-later with the GCC Runtime Library\n"
+            "  Exception 3.1 (GPL-3.0.txt, GCC-exception-3.1.txt)\n"
+            "- libquadmath: LGPL-2.1-or-later (LGPL-2.1.txt)\n"
+            "They are shared libraries and can be replaced by compatible builds. Their\n"
+            "source code is part of GCC: https://gcc.gnu.org/releases.html\n"
+        )
 
     examples = ROOT / "build" / "examples"
     shutil.rmtree(examples, ignore_errors=True)
