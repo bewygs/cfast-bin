@@ -5,7 +5,7 @@
 
 The [CFAST](https://github.com/firemodels/cfast) fire model, as a Python wheel.
 
-`cfast-bin` is an **unofficial** repackaging of the NIST CFAST binaries. Each wheel ships the `cfast` executable that NIST built for that platform.
+`cfast-bin` is an **unofficial** repackaging of the NIST CFAST binaries. The Windows wheels ship the `cfast` executable built by NIST, the Linux and macOS ones are compiled from the NIST source code.
 
 ## Usage
 
@@ -21,37 +21,37 @@ import subprocess
 import cfast_bin
 
 subprocess.run([cfast_bin.executable(), "model.in"], check=True)
-print(cfast_bin.CFAST_BUILD)  # NIST build string, e.g. 8-Beta-343-gd3b43914c
+print(cfast_bin.CFAST_BUILD)  # CFAST version, e.g. 7.7.7
 ```
 
 ## Platforms
 
 | Platform | Requirement |
 | --- | --- |
-| Linux x86_64 | glibc ≥ 2.34 |
-| macOS arm64 | macOS ≥ 27 |
+| Linux x86_64 | glibc ≥ 2.27 |
+| macOS arm64 | macOS ≥ 15 |
 | Windows x64 | — |
 
-Requirements come from the NIST binaries and may change between CFAST versions.
+> [!NOTE]
+> On Linux and macOS, CFAST is compiled with `-O0`. The NIST makefile uses `-O2` for 7.7.4, and for 7.7.5 on macOS, so results may differ slightly from your own build of these versions.
 
 ## Versioning
 
-Versions follow CFAST, so `8.0.0` contains the binaries of the CFAST 8.0.0 release and `8.0.0.post1` is a packaging-only fix of it. Nightly builds are versioned `8.0.0.dev<N>`, where `N` counts the CFAST commits since its `CFAST-8-Beta` tag.
+Versions follow CFAST, so `7.7.7` contains CFAST 7.7.7 and `7.7.7.post1` is a packaging-only fix of it. The CFAST 8 nightly builds are installed with `pip install --pre cfast-bin`.
 
 ## Licenses
 
-- CFAST is NIST software, distributed under the [NIST notice](https://github.com/firemodels/cfast/blob/master/LICENSE.md). On Linux, the binary's RPATH is modified so that it finds the Intel runtime, and the wheel's `NOTICE` records this change.
-- The Intel runtime on Linux is not bundled. It comes from the [`intel-cmplr-lib-rt`](https://pypi.org/project/intel-cmplr-lib-rt/) dependency.
-- macOS wheels include the GCC runtime libraries: `libgfortran` and `libgcc_s`, under the GPLv3 with the GCC Runtime Library Exception, and `libquadmath`, under the LGPL 2.1 or later. Their source code is part of [GCC](https://gcc.gnu.org/releases.html).
+- CFAST is NIST software, distributed under the [NIST notice](https://github.com/firemodels/cfast/blob/master/LICENSE.md).
+- Linux and macOS wheels include the GCC runtime libraries: `libgfortran` and `libgcc_s`, under the GPLv3 with the GCC Runtime Library Exception, and `libquadmath`, under the LGPL 2.1 or later. Their source code is part of [GCC](https://gcc.gnu.org/releases.html).
 - The code of this repository is under the MIT license.
 
 ## Development
 
 ```sh
-uv run scripts/prepare.py --platform linux   # or macos, windows; --asset for a local bundle or URL
+uv run scripts/prepare.py --platform linux --version 7.7.7   # or macos, windows
 uv build --wheel
 uv venv && uv pip install dist/*.whl pytest
 .venv/bin/python -m pytest tests
 ```
 
-`prepare.py` downloads the newest nightly bundle with `gh` and stages it into `src/cfast_bin/`. Extracting a macOS bundle outside macOS needs `7z`.
+`prepare.py` stages the binary into `src/cfast_bin/`. It needs `gfortran` on Linux and macOS, and `7z` for the Windows installer.

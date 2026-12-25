@@ -1,7 +1,6 @@
 """Minimal tests of the installed wheel"""
 
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -44,12 +43,9 @@ def test_rejected_input(tmp_path):
     assert cfast(tmp_path, "bad.in").returncode != 0
 
 
-@pytest.mark.skipif(sys.platform != "linux", reason="Intel runtime on Linux only")
-def test_intel_runtime_from_venv():
-    ldd = subprocess.run(
-        ["ldd", cfast_bin.executable()], capture_output=True, text=True, check=True
-    ).stdout
-    for name in ("libimf.so", "libintlc.so.5"):
-        match = re.search(rf"{re.escape(name)} => (\S+)", ldd)
-        assert match, ldd
-        assert Path(match[1]).resolve() == Path(sys.prefix, "lib", name).resolve()
+@pytest.mark.skipif(sys.platform == "win32", reason="GCC runtime on Linux and macOS")
+def test_bundled_gcc_runtime():
+    tool = ["ldd"] if sys.platform == "linux" else ["otool", "-L"]
+    output = subprocess.check_output([*tool, cfast_bin.executable()], text=True)
+    for name in ("libgfortran", "libquadmath"):
+        assert f"/../lib/{name}" in output

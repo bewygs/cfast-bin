@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "Unofficial repackaging of the NIST CFAST fire model binaries"
 readme = "README.md"
 requires-python = ">=3.9"
-# The GPL (libgfortran, libgcc_s) and LGPL (libquadmath) terms cover the GCC runtime shipped in macOS wheels only
+# GPL and LGPL: GCC runtime of the Linux and macOS wheels
 license = "MIT AND NIST-Software AND GPL-3.0-or-later WITH GCC-exception-3.1 AND LGPL-2.1-or-later"
 license-files = ["LICENSE", "src/cfast_bin/LICENSES/*"]
 authors = [
@@ -25,7 +25,6 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering :: Physics",
 ]
-dependencies = ['intel-cmplr-lib-rt>=2026.1; sys_platform == "linux"']
 
 [project.scripts]
 cfast = "cfast_bin:main"

@@ -2,25 +2,10 @@ name: Build
 
 on:
   push:
-    branches: [main]
-    paths-ignore: ["*.md", "LICENSE", ".github/dependabot.yml"]
-  pull_request:
-    branches: [main]
-    paths-ignore: ["*.md", "LICENSE", ".github/dependabot.yml"]
+    branches: [cfast-7]
+    paths-ignore: ["*.md", "LICENSE"]
   workflow_dispatch:
-  # Weekly, to follow the CFAST 8 nightly bundles
-  schedule:
-    - cron: "0 6 * * 1"
   workflow_call:
-    inputs:
-      version:
-        description: "Package version to build from the CFAST-<version> NIST release (nightly bundle if empty)"
-        type: string
-        default: ""
-      nist-tag:
-        description: "NIST release tag, when it is not CFAST-<version without .postN>"
-        type: string
-        default: ""
 
 permissions:
   contents: read
@@ -45,36 +30,34 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        version: ["7.7.4", "7.7.5", "7.7.6", "7.7.7"]
+        platform: [linux, macos, windows]
         include:
-          - { os: ubuntu-latest, platform: linux }
-          - { os: xcode-27, platform: macos }
-          - { os: windows-latest, platform: windows }
+          - platform: linux
+            os: ubuntu-latest
+            container: quay.io/pypa/manylinux_2_28_x86_64
+          - { platform: macos, os: macos-15, fc: gfortran-15 }
+          - { platform: windows, os: windows-latest }
     runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.0
 
       - name: Prepare the CFAST binary
         env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
-          NIST_TAG: ${{ inputs.nist-tag }}
-        run: |
-          args=(--platform ${{ matrix.platform }})
-          if [ -n "$VERSION" ]; then
-            args+=(--repo firemodels/cfast --tag "${NIST_TAG:-CFAST-${VERSION%%.post*}}" --version "$VERSION")
-          fi
-          uv run scripts/prepare.py "${args[@]}"
+          FC: ${{ matrix.fc || 'gfortran' }}
+        run: uv run scripts/prepare.py --platform ${{ matrix.platform }} --version ${{ matrix.version }}
 
       - run: uv build --wheel
 
       - uses: actions/upload-artifact@v7
         with:
-          name: wheel-${{ matrix.os }}
+          name: wheel-${{ matrix.version }}-${{ matrix.os }}
           path: dist/*.whl
       - uses: actions/upload-artifact@v7
         with:
-          name: examples-${{ matrix.os }}
+          name: examples-${{ matrix.version }}-${{ matrix.os }}
           path: build/examples/
 
   test:
@@ -82,8 +65,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, xcode-27, windows-latest]
-        installer: [pip, uv]
+        version: ["7.7.4", "7.7.5", "7.7.6", "7.7.7"]
+        os: [ubuntu-latest, macos-15, windows-latest]
     runs-on: ${{ matrix.os }}
     env:
       BIN: ${{ matrix.os == 'windows-latest' && 'venv/Scripts' || 'venv/bin' }}
@@ -91,22 +74,14 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: wheel-${{ matrix.os }}
+          name: wheel-${{ matrix.version }}-${{ matrix.os }}
           path: dist/
       - uses: actions/download-artifact@v8
         with:
-          name: examples-${{ matrix.os }}
+          name: examples-${{ matrix.version }}-${{ matrix.os }}
           path: build/examples/
       - uses: actions/setup-python@v7
         with:
           python-version: "3.x"
-      - uses: astral-sh/setup-uv@v10.3.0
-
-      - name: Install with pip
-        if: matrix.installer == 'pip'
-        run: python -m venv venv && "$BIN/python" -m pip install dist/*.whl pytest pytest-xdist
-      - name: Install with uv
-        if: matrix.installer == 'uv'
-        run: uv venv venv && uv pip install --python venv dist/*.whl pytest pytest-xdist
-
+      - run: python -m venv venv && "$BIN/python" -m pip install dist/*.whl pytest pytest-xdist
       - run: '"$BIN/python" -m pytest -n auto tests'
