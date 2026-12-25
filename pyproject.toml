@@ -47,6 +47,9 @@ artifacts = [
 
 [tool.hatch.build.targets.wheel.hooks.custom]
 
+[tool.pytest.ini_options]
+empty_parameter_set_mark = "fail_at_collect"
+
 [tool.ruff]
 line-length = 88
 target-version = "py39"

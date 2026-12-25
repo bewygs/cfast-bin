@@ -14,11 +14,11 @@ uv venv && uv pip install dist/*.whl pytest  # the glob assumes dist/ holds a si
 uvx pre-commit run --all-files               # ruff check --fix + ruff format, the CI lint job
 ```
 
-`prepare.py` downloads through `gh`, which must be authenticated. Any platform can be staged from Linux: the macOS `.dmg` is extracted with `7z`, the Windows PyInstaller installer with `pyinstxtractor-ng`. It is a PEP 723 script (Python ≥ 3.12, own deps), so always run it with `uv run`; the package and tests target Python ≥ 3.9.
+`prepare.py` downloads the bundle through `gh`, which must be authenticated, and the verification cases from the `firemodels/cfast` source archive: at the commit of the nightly, or at `--tag` when `--version` is given. Any platform can be staged from Linux: the macOS `.dmg` is extracted with `7z`, the Windows PyInstaller installer with `pyinstxtractor-ng`. It is a PEP 723 script (Python ≥ 3.12, own deps), so always run it with `uv run`; the package and tests target Python ≥ 3.9.
 
 ## Two-phase build
 
-1. `prepare.py` stages one platform into gitignored paths: `src/cfast_bin/{bin,lib,LICENSES}/`, `src/cfast_bin/_version.py`, `.wheel-tag`, and `build/examples/` (test inputs). Each run replaces the previous one, so the tree holds exactly one platform at a time.
+1. `prepare.py` stages one platform into gitignored paths: `src/cfast_bin/{bin,lib,LICENSES}/`, `src/cfast_bin/_version.py`, `.wheel-tag`, and `build/examples/` (the NIST verification cases of the same commit, or of the release tag). Each run replaces the previous one, so the tree holds exactly one platform at a time.
 2. Hatchling reads the version from `_version.py` (`[tool.hatch.version]`), and `hatch_build.py` reads `.wheel-tag` for the `py3-none-<tag>` wheel tag. The `artifacts` list in `pyproject.toml` pulls the gitignored package files into the wheel; `license-files` puts the staged `LICENSES/` in `.dist-info/licenses/`. Without step 1 the build fails, and so does `import cfast_bin` (no `_version.py`).
 
 The wheel tag is read from the binary, never hardcoded: Linux takes the highest `GLIBC_2.N` symbol (`manylinux_2_N_x86_64`), macOS the highest `LC_BUILD_VERSION` minos across the executable and its dylibs. The README's platform requirements follow from these.
@@ -36,4 +36,4 @@ The wheel tag is read from the binary, never hardcoded: Linux takes the highest 
 
 ## Tests
 
-`tests/` exercises the installed wheel, the way CI does after a pip or uv install: the venv's `cfast` console script, run on the examples in `build/examples/` (or `$CFAST_EXAMPLES`). `test_large_building` is a non-strict xfail because the NIST binary itself rejects that example in Beta-343.
+`tests/` exercises the installed wheel, the way CI does after a pip or uv install: the venv's `cfast` console script, run on the NIST verification cases in `build/examples/` (or `$CFAST_EXAMPLES`). It checks that each case ends normally, not its results. With `pytest-xdist`, `-n auto` runs the cases in parallel.

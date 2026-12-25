@@ -18,14 +18,9 @@ CFAST = shutil.which("cfast", path=str(Path(sys.executable).parent))
 
 
 def cfast(cwd, input_file):
-    return subprocess.run([CFAST, input_file], cwd=cwd, capture_output=True, text=True)
-
-
-def run_example(tmp_path, name):
-    shutil.copy(EXAMPLES / f"{name}.in", tmp_path)
-    result = cfast(tmp_path, f"{name}.in")
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert list(tmp_path.glob(f"{name}_*.csv"))
+    return subprocess.run(
+        [CFAST, input_file], cwd=cwd, capture_output=True, text=True, timeout=300
+    )
 
 
 def test_executable():
@@ -33,16 +28,15 @@ def test_executable():
     assert cfast_bin.CFAST_BUILD
 
 
-def test_users_guide_example(tmp_path):
-    run_example(tmp_path, "Users_Guide_Example")
-
-
-@pytest.mark.xfail(
-    strict=False,
-    reason="Beta-343 example rejected by the NIST binary itself (&OUTP on line 149)",
-)
-def test_large_building(tmp_path):
-    run_example(tmp_path, "Large_Building")
+@pytest.mark.parametrize("case", sorted(EXAMPLES.glob("*.in")), ids=lambda p: p.stem)
+def test_verification_case(tmp_path, case):
+    shutil.copy(case, tmp_path)
+    result = cfast(tmp_path, case.name)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert list(tmp_path.glob(f"{case.stem}_*.csv"))
+    log = (tmp_path / f"{case.stem}.log").read_text()
+    assert "Normal exit from CFAST" in log
+    assert cfast_bin.CFAST_BUILD in log
 
 
 def test_rejected_input(tmp_path):
