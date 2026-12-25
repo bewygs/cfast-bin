@@ -104,9 +104,9 @@ jobs:
 
       - name: Install with pip
         if: matrix.installer == 'pip'
-        run: python -m venv venv && "$BIN/python" -m pip install dist/*.whl pytest
+        run: python -m venv venv && "$BIN/python" -m pip install dist/*.whl pytest pytest-xdist
       - name: Install with uv
         if: matrix.installer == 'uv'
-        run: uv venv venv && uv pip install --python venv dist/*.whl pytest
+        run: uv venv venv && uv pip install --python venv dist/*.whl pytest pytest-xdist
 
-      - run: '"$BIN/python" -m pytest tests'
+      - run: '"$BIN/python" -m pytest -n auto tests'

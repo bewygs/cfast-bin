@@ -9,7 +9,8 @@
 
 Takes the newest bundle of a GitHub release (the CFAST 8 nightlies by default),
 or a local file or URL, then writes the binary, its libraries, the license
-texts, the version file and the wheel tag.
+texts, the version file and the wheel tag. Also downloads the NIST verification
+cases into build/examples/ for the tests.
 """
 
 import argparse
@@ -30,7 +31,6 @@ ROOT = Path(__file__).resolve().parent.parent
 PKG = ROOT / "src" / "cfast_bin"
 SUFFIX = {"linux": "-linux.tar.gz", "macos": "-macos.dmg", "windows": "-windows.exe"}
 BINARY = {"linux": "cfast8_linux", "macos": "cfast8_macos", "windows": "cfast.exe"}
-EXAMPLES = ("Users_Guide_Example.in", "Large_Building.in")
 # <prefix>/lib, where intel-cmplr-lib-rt installs, seen from
 # <prefix>/{lib,lib64}/pythonX.Y/site-packages/cfast_bin/bin: Fedora and RHEL put
 # platform wheels under lib64 outside venvs, but data files still go to lib
@@ -67,9 +67,8 @@ def extract(platform, asset, tmp):
     """Unpack the parts of the bundle we need and return the directory holding bin/."""
     out = tmp / "bundle"
     if platform == "linux":
-        wanted = re.compile(r"/CFAST8/(bin/cfast8_linux$|Examples/)")
         with tarfile.open(asset) as tar:
-            members = [m for m in tar if wanted.search(m.name)]
+            members = [m for m in tar if m.name.endswith("/CFAST8/bin/cfast8_linux")]
             tar.extractall(out, members, filter="data")
     elif platform == "macos" and sys.platform == "darwin":
         mnt = tmp / "dmg"
@@ -79,12 +78,12 @@ def extract(platform, asset, tmp):
         )
         try:
             src = bundle_dir(mnt, platform)
-            for name in ("bin", "lib", "Examples"):
+            for name in ("bin", "lib"):
                 shutil.copytree(src / name, out / name, symlinks=True)
         finally:
             subprocess.run(["hdiutil", "detach", mnt], check=True)
     elif platform == "macos":
-        dirs = [f"*/CFAST8/{name}" for name in ("bin", "lib", "Examples")]
+        dirs = [f"*/CFAST8/{name}" for name in ("bin", "lib")]
         subprocess.run(
             ["7z", "x", "-y", f"-o{out}", asset, *dirs],
             check=True,
@@ -100,8 +99,7 @@ def extract(platform, asset, tmp):
         )
         with zipfile.ZipFile(next(tmp.glob("*_extracted/payload.zip"))) as payload:
             payload.extractall(
-                out,
-                [n for n in payload.namelist() if n.startswith(("bin/", "Examples/"))],
+                out, [n for n in payload.namelist() if n.startswith("bin/")]
             )
     return bundle_dir(out, platform)
 
@@ -142,13 +140,23 @@ def stage(platform, bundle, asset_name):
             "They are shared libraries and can be replaced by compatible builds. Their\n"
             "source code is part of GCC: https://gcc.gnu.org/releases.html\n"
         )
+    return exe
 
+
+def fetch_verification_cases(ref):
+    """Download the NIST verification cases of a tag or nightly build."""
     examples = ROOT / "build" / "examples"
     shutil.rmtree(examples, ignore_errors=True)
     examples.mkdir(parents=True)
-    for name in EXAMPLES:
-        shutil.copy2(bundle / "Examples" / name, examples)
-    return exe
+    url = f"https://github.com/firemodels/cfast/archive/{ref}.tar.gz"
+    with (
+        urllib.request.urlopen(url) as response,
+        tarfile.open(fileobj=response, mode="r|gz") as tar,
+    ):
+        for member in tar:
+            path = Path(member.name)
+            if path.suffix == ".in" and "Verification" in path.parts:
+                (examples / path.name).write_bytes(tar.extractfile(member).read())
 
 
 def macos_minos(path):
@@ -211,6 +219,7 @@ def main():
         asset = fetch(args.platform, args.asset, args.repo, args.tag, tmp)
         version, build = versions(asset.name, args.platform, args.version)
         exe = stage(args.platform, extract(args.platform, asset, tmp), asset.name)
+    fetch_verification_cases(args.tag if args.version else build)
     tag = wheel_tag(args.platform, exe)
     (PKG / "_version.py").write_text(
         f'__version__ = "{version}"\nCFAST_BUILD = "{build}"\n'
