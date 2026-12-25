@@ -33,7 +33,7 @@ print(cfast_bin.CFAST_BUILD)  # CFAST version, e.g. 7.7.7
 | Windows x64 | — |
 
 > [!NOTE]
-> On Linux and macOS, CFAST is compiled with `-O0`. The NIST makefile uses `-O2` for 7.7.4, and for 7.7.5 on macOS, so results may differ slightly from your own build of these versions.
+> On Linux and macOS, CFAST is compiled with the [optimization flag](https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html) `-O0`. The NIST makefile uses `-O2` for 7.7.4, and for 7.7.5 on macOS, so results may differ slightly from your own build of these versions.
 
 ## Versioning
 
